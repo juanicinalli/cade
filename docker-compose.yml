@@ -1,0 +1,67 @@
+# CADE - Sistema de costos y presupuestos (demo / desarrollo local)
+# Levantar:  cp .env.example .env  (y completar JWT_SECRET)  &&  docker compose up --build
+# Abrir:     http://localhost:8190  (puertos configurables en .env)
+services:
+  db:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "timezone=America/Argentina/Buenos_Aires"]
+    environment:
+      POSTGRES_DB: cade
+      POSTGRES_USER: cade
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cade}
+      TZ: America/Argentina/Buenos_Aires
+    ports:
+      # Solo loopback: la base no queda expuesta a la red local.
+      - "127.0.0.1:${DB_PORT:-5440}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cade -d cade"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/cade
+      DB_USER: cade
+      DB_PASSWORD: ${DB_PASSWORD:-cade}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      JWT_SECRET: ${JWT_SECRET:?define JWT_SECRET en .env}
+      # Recuperacion de clave por mail. Sin MAIL_HOST queda deshabilitada.
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8190}
+      TZ: America/Argentina/Buenos_Aires
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8183}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8190}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  pgdata:

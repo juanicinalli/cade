@@ -1,0 +1,15 @@
+.env
+.DS_Store
+.idea/
+.vscode/
+*.iml
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+# Listas de precios y planillas reales del cliente: nunca commitear
+datos-cliente/
+
+# Archivos de trabajo
+_to_delete/
+.github/modernize/

@@ -1,0 +1,84 @@
+server:
+  port: 8080
+  error:
+    # Incluye el motivo (ej. "Ya existe ese codigo") en el JSON de error para el frontend.
+    include-message: always
+
+spring:
+  application:
+    name: cade-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cade}
+    username: ${DB_USER:cade}
+    password: ${DB_PASSWORD:cade}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.xml
+  # Correo para recuperar claves. Con MAIL_HOST vacio no se crea el JavaMailSender:
+  # la app arranca igual y la recuperacion por mail queda deshabilitada.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+# Actuator: SOLO /actuator/health, sin detalles.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+  health:
+    mail:
+      enabled: false
+
+# Origenes permitidos para el frontend (CORS)
+cors:
+  allowed-origins: ${CORS_ORIGINS:http://localhost:4200}
+
+# Autenticacion (JWT)
+security:
+  jwt:
+    # En produccion definir JWT_SECRET (>= 32 caracteres) por variable de entorno
+    secret: ${JWT_SECRET:cambia-esta-clave-secreta-cade-de-al-menos-32-bytes}
+    # Vigencia del token: 8 horas (cierre de sesion automatico)
+    expiration-ms: ${JWT_EXPIRATION_MS:28800000}
+
+app:
+  # URL publica del frontend: se usa para armar el enlace del correo (<base>/restablecer?token=...)
+  base-url: ${APP_BASE_URL:http://localhost:8190}
+  mail:
+    from: ${MAIL_FROM:}
+  recuperacion:
+    max-por-email: 3
+    max-por-ip: 10
+    ventana-minutos: 15
+  # Freno a la fuerza bruta del login: solo cuenta intentos fallidos.
+  login:
+    max-por-email-ip: 5
+    max-por-ip: 30
+    ventana-minutos: 15
